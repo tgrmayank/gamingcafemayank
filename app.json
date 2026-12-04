@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Heritage Gaming Cafe",
+    "slug": "heritage-gaming-cafe",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./logo.png",
+    "userInterfaceStyle": "light",
+    "splash": { "image": "./logo.png", "resizeMode": "contain", "backgroundColor": "#061a4a" },
+    "android": { "package": "com.heritage.gamingcafe" },
+    "ios": { "bundleIdentifier": "com.heritage.gamingcafe" },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./logo.png" }
+  }
+}
