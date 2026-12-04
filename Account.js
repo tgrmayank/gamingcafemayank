@@ -11,6 +11,7 @@ import { LEGAL } from './legalData'
 import { setConsent } from './Cookie'
 import GoogleIcon from './GoogleIcon'
 import { signInWithGoogle } from './googleAuth'
+import { CAFE_PHONE_SHOW, WA_GREEN, callCafe, openWhatsApp } from './Floating'
 import { ISSUES, SUPPORT_EMAIL, bkKind, dlabel, fmtPhone, gbyname, isPast, rs, sortKey, trange, validName, validPhone } from './data'
 
 const Title = ({ children }) => <Text style={st.title}>{children}</Text>
@@ -124,46 +125,119 @@ export function TicketScreen({ navigation, route }) {
   )
 }
 
+// General ticket categories (used when a ticket is raised from Profile, not from a booking)
+const GEN = {
+  'Booking issue': [
+    ['b1', 'Slot / timing question', 'Availability, change or late arrival'],
+    ['b2', 'Booking not showing', 'I booked but cannot see it'],
+    ['b3', 'Group, party or tournament', 'Enquiry for a bigger booking'],
+    ['oth', 'Something else', 'Any other booking question'],
+  ],
+  'Payment / Refund': [
+    ['p1', 'Money deducted', 'Paid but booking not confirmed'],
+    ['p2', 'Refund status', 'Where is my refund?'],
+    ['p3', 'Paid twice / wrong amount', 'I was charged incorrectly'],
+    ['oth', 'Something else', 'Any other payment question'],
+  ],
+  'Offer or coupon': [
+    ['o1', 'Coupon not working', 'Code is rejected or not applied'],
+    ['o2', 'Offer details', 'I want to know how an offer works'],
+    ['oth', 'Something else', 'Any other offer question'],
+  ],
+  'Game / Equipment': [
+    ['g1', 'Game request', 'Ask for a new game or table'],
+    ['g2', 'Equipment problem', 'Controller, screen, console or table issue'],
+    ['g3', 'Staff or service feedback', 'Tell us about your experience'],
+    ['oth', 'Something else', 'Any other question'],
+  ],
+  'Account / Login': [
+    ['a1', 'Cannot log in', 'Google or mobile number problem'],
+    ['a2', 'Change name or mobile', 'My details are wrong'],
+    ['a3', 'Delete my data', 'Privacy or account deletion request'],
+    ['oth', 'Something else', 'Any other account question'],
+  ],
+  Other: [
+    ['oth', 'Something else', 'Anything not listed above'],
+  ],
+}
+const FOLLOW = [
+  ['f1', 'Any update on this ticket?', 'Please share the status'],
+  ['f2', 'Still not resolved', 'The issue is still there'],
+  ['f3', 'Please close this ticket', 'My issue is solved'],
+  ['oth', 'Something else', 'Add more details to this ticket'],
+]
+const CATS = Object.keys(GEN)
+
 // ---------------- Raise a support ticket ----------------
+// Works 3 ways: from a booking (params.id), as a follow-up on an old ticket (params.tk), or from Profile with any category / Other
 export function RaiseTicket({ navigation, route }) {
   const app = useApp()
-  const b = app.bookings.find((x) => x.id === (route.params && route.params.id))
+  const p = route.params || {}
+  const b = p.id ? app.bookings.find((x) => x.id === p.id) : null
+  const ft = p.tk ? app.tickets.find((x) => x.id === p.tk) : null
+  const [cat, setCat] = useState(null)
   const [pick, setPick] = useState(null)
+  const [relB, setRelB] = useState(b ? b.id : null)
+  const [relT, setRelT] = useState(ft ? ft.id : null)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [done, setDone] = useState(null)
-  if (!b) return <Screen><Header title="Get help" onBack={() => navigation.goBack()} /><Empty title="Booking not found" /></Screen>
-  const kind = bkKind(b)
-  const list = ISSUES[kind]
-  const g = gbyname(b.gn)
+  const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'))
+
+  if (p.id && !b) return <Screen><Header title="Get help" onBack={back} /><Empty title="Booking not found" /></Screen>
+  if (p.tk && !ft) return <Screen><Header title="Get help" onBack={back} /><Empty title="Ticket not found" /></Screen>
+
+  if (!b && !app.loggedIn) {
+    return (
+      <Screen>
+        <Header title="Raise a ticket" sub="Get help" onBack={back} />
+        <View style={[st.gate, shadow]}>
+          <View style={st.gateIc}><Ionicons name="lock-closed" size={30} color={C.p} /></View>
+          <Text style={st.gateH}>Login required</Text>
+          <Text style={st.gateP}>Please log in so we can reach you about your ticket.</Text>
+          <Btn label="Log in" onPress={() => navigation.navigate('Login')} style={{ alignSelf: 'stretch' }} />
+        </View>
+      </Screen>
+    )
+  }
+
+  const rb = relB ? app.bookings.find((x) => x.id === relB) : null
+  const g = gbyname((b || rb || {}).gn)
+  const list = ft ? FOLLOW : b ? ISSUES[bkKind(b)] : cat ? GEN[cat] : []
+  const catName = ft ? ft.cat : b ? null : cat
+  const myBk = app.bookings.slice(0, 5)
+  const myTk = app.tickets.filter((x) => !ft || x.id !== ft.id).slice(0, 5)
 
   const submit = () => {
+    if (!b && !ft && !cat) { setErr('Please choose a category'); return }
     if (pick === null) { setErr('Please choose what the issue is'); return }
     const o = list[pick]
     const m = msg.trim()
     if (o[0] === 'oth' && m.length < 10) { setErr('Please describe your issue (at least 10 characters)'); return }
+    const where = rb ? ' - ' + rb.gn : relT ? ' - Ticket #' + relT : ''
     const t = {
-      id: 'TKT' + Date.now().toString(36).toUpperCase().slice(-6), cat: o[3], bk: b.id, subj: o[1] + ' - ' + b.gn,
-      msg: m || 'Issue: ' + o[1] + '. ' + o[2], name: b.name || app.name, phone: b.phone || app.phone, status: 'open', created: Date.now(),
+      id: 'TKT' + Date.now().toString(36).toUpperCase().slice(-6), cat: ft ? ft.cat : b ? o[3] : cat,
+      bk: rb ? rb.id : null, tk: relT || null, subj: o[1] + where,
+      msg: m || 'Issue: ' + o[1] + '. ' + o[2], name: (b && b.name) || app.name, phone: (b && b.phone) || app.phone, status: 'open', created: Date.now(),
     }
     app.addTicket(t)
     setDone(t)
   }
 
   if (done) {
-    const body = 'Ticket ID: ' + done.id + '\nCategory: ' + done.cat + '\nBooking ID: ' + b.id + '\nName: ' + done.name + '\nMobile: +91 ' + done.phone + '\n\n' + done.msg
+    const body = 'Ticket ID: ' + done.id + '\nCategory: ' + done.cat + (done.bk ? '\nBooking ID: ' + done.bk : '') + (done.tk ? '\nRelated ticket: ' + done.tk : '') + '\nName: ' + done.name + '\nMobile: +91 ' + done.phone + '\n\n' + done.msg
     const mail = 'mailto:' + SUPPORT_EMAIL + '?subject=' + encodeURIComponent('[' + done.id + '] ' + done.subj) + '&body=' + encodeURIComponent(body)
     return (
       <Screen>
-        <Header title="Ticket raised" sub={'#' + b.id} onBack={() => navigation.goBack()} />
+        <Header title="Ticket raised" sub={done.bk ? '#' + done.bk : 'Support'} onBack={back} />
         <View style={{ alignItems: 'center', paddingVertical: 20 }}>
           <View style={st.okIc}><Ionicons name="checkmark" size={30} color="#fff" /></View>
           <Text style={st.okT}>We got your request</Text>
           <Text style={st.okP}>Our team will look into it and get back to you on +91 {done.phone}. You can track it in My tickets.</Text>
           <View style={st.tkId}><Text style={st.tkIdT}>{done.id}</Text></View>
         </View>
-        <Btn label="Email this ticket" icon="mail-outline" kind="ghost" onPress={() => Linking.openURL(mail).catch(() => {})} />
-        <Btn label="Back to booking" kind="ghost" onPress={() => navigation.goBack()} style={{ marginTop: 10 }} />
+        <Btn label="Message us on WhatsApp" icon="logo-whatsapp" onPress={() => openWhatsApp('Hi Heritage Gaming Cafe, I raised a support ticket.\n\n' + body)} style={{ backgroundColor: WA_GREEN }} textStyle={{ color: '#fff' }} />
+        <Btn label="Email this ticket" icon="mail-outline" kind="ghost" onPress={() => Linking.openURL(mail).catch(() => {})} style={{ marginTop: 10 }} />
         <Btn label="View my tickets" icon="ticket-outline" onPress={() => navigation.replace('MyTickets')} style={{ marginTop: 10 }} />
       </Screen>
     )
@@ -171,28 +245,96 @@ export function RaiseTicket({ navigation, route }) {
 
   return (
     <Screen>
-      <Header title="Raise a ticket" sub="Get help" onBack={() => navigation.goBack()} />
-      <View style={[st.mini, shadow]}>
-        <GameTile g={g} size={44} />
-        <View style={{ flex: 1 }}>
-          <Text style={st.bN}>{b.gn}</Text>
-          <Text style={st.bS}>{dlabel(b.date)} • {trange(b.h, b.hrs)}</Text>
+      <Header title={ft ? 'Ticket follow-up' : 'Raise a ticket'} sub={ft ? '#' + ft.id : 'Get help'} onBack={back} />
+      {b ? (
+        <View style={[st.mini, shadow]}>
+          <GameTile g={g} size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={st.bN}>{b.gn}</Text>
+            <Text style={st.bS}>{dlabel(b.date)} • {trange(b.h, b.hrs)}</Text>
+          </View>
         </View>
-      </View>
-      <Text style={st.q}>What is the issue?</Text>
-      <Text style={st.qs}>Choose the one that fits best.</Text>
-      {list.map((o, i) => {
-        const on = pick === i
-        return (
-          <Pressable key={o[0]} style={[st.opt, on && { borderColor: C.p, backgroundColor: '#f1f7ff' }]} onPress={() => { setPick(i); setErr('') }}>
-            <View style={{ flex: 1 }}>
-              <Text style={st.bN}>{o[1]}</Text>
-              <Text style={st.bS}>{o[2]}</Text>
-            </View>
-            <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? C.p : C.line} />
+      ) : null}
+      {ft ? (
+        <View style={[st.mini, shadow]}>
+          <View style={st.loginIc}><Ionicons name="ticket-outline" size={22} color={C.p} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={st.bN} numberOfLines={1}>{ft.subj}</Text>
+            <Text style={st.bS}>{ft.cat} • {ft.status === 'closed' ? 'Closed' : 'Open'}</Text>
+          </View>
+        </View>
+      ) : null}
+
+      {!b && !ft ? (
+        <>
+          <Text style={st.q}>Choose a category</Text>
+          <Text style={st.qs}>Pick the one that fits, or choose Other.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {CATS.map((c) => (
+              <Pressable key={c} style={[st.cat, cat === c && { backgroundColor: C.p, borderColor: C.p }]} onPress={() => { setCat(c); setPick(null); setErr('') }}>
+                <Text style={[st.catT, cat === c && { color: '#fff' }]}>{c}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {list.length ? (
+        <>
+          <Text style={st.q}>What is the issue?</Text>
+          <Text style={st.qs}>Choose the one that fits best.</Text>
+          {list.map((o, i) => {
+            const on = pick === i
+            return (
+              <Pressable key={o[0]} style={[st.opt, on && { borderColor: C.p, backgroundColor: '#f1f7ff' }]} onPress={() => { setPick(i); setErr('') }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.bN}>{o[1]}</Text>
+                  <Text style={st.bS}>{o[2]}</Text>
+                </View>
+                <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? C.p : C.line} />
+              </Pressable>
+            )
+          })}
+        </>
+      ) : null}
+
+      {!b && !ft && (myBk.length || myTk.length) ? (
+        <>
+          <Text style={st.q}>Related to (optional)</Text>
+          <Text style={st.qs}>Link one of your bookings or tickets.</Text>
+          <Pressable style={[st.opt, !relB && !relT && { borderColor: C.p, backgroundColor: '#f1f7ff' }]} onPress={() => { setRelB(null); setRelT(null) }}>
+            <Text style={[st.bN, { flex: 1 }]}>Not related to anything</Text>
+            <Ionicons name={!relB && !relT ? 'radio-button-on' : 'radio-button-off'} size={22} color={!relB && !relT ? C.p : C.line} />
           </Pressable>
-        )
-      })}
+          {myBk.map((x) => {
+            const on = relB === x.id
+            return (
+              <Pressable key={x.id} style={[st.opt, on && { borderColor: C.p, backgroundColor: '#f1f7ff' }]} onPress={() => { setRelB(x.id); setRelT(null) }}>
+                <GameTile g={gbyname(x.gn)} size={34} />
+                <View style={{ flex: 1 }}>
+                  <Text style={st.bN}>Booking • {x.gn}</Text>
+                  <Text style={st.bS}>{dlabel(x.date)} • {trange(x.h, x.hrs)} • {x.id}</Text>
+                </View>
+                <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? C.p : C.line} />
+              </Pressable>
+            )
+          })}
+          {myTk.map((x) => {
+            const on = relT === x.id
+            return (
+              <Pressable key={x.id} style={[st.opt, on && { borderColor: C.p, backgroundColor: '#f1f7ff' }]} onPress={() => { setRelT(x.id); setRelB(null) }}>
+                <View style={[st.loginIc, { width: 34, height: 34, borderRadius: 10 }]}><Ionicons name="ticket-outline" size={18} color={C.p} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.bN}>Ticket • #{x.id}</Text>
+                  <Text style={st.bS} numberOfLines={1}>{x.subj}</Text>
+                </View>
+                <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? C.p : C.line} />
+              </Pressable>
+            )
+          })}
+        </>
+      ) : null}
+
       <Text style={st.q}>Tell us more</Text>
       <Text style={st.qs}>Optional, but it helps us fix it faster.</Text>
       <TextInput style={st.ta} multiline maxLength={600} value={msg} onChangeText={setMsg} placeholder="Describe what happened" placeholderTextColor="#98a6c4" textAlignVertical="top" />
@@ -207,17 +349,21 @@ export function MyTickets({ navigation }) {
   const app = useApp()
   return (
     <Screen>
-      <Header title="My tickets" sub="Support requests" onBack={() => navigation.goBack()} />
-      {!app.tickets.length ? <Empty icon="ticket-outline" title="No tickets yet" sub="Raise a ticket from any booking using “Get help”." /> : null}
+      <Header title="My tickets" sub="Support requests" onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'))} />
+      <Btn label="+ Raise a new ticket" onPress={() => navigation.navigate('RaiseTicket')} style={{ marginBottom: 14 }} />
+      {!app.tickets.length ? <Empty icon="ticket-outline" title="No tickets yet" sub="Raise a ticket for any category, or from a booking using “Get help”." /> : null}
       {app.tickets.map((t) => (
         <Card key={t.id}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={st.bN}>#{t.id}</Text>
-            <View style={[st.chip, { backgroundColor: '#fff4dc' }]}><Text style={[st.chipT, { color: C.gold }]}>{t.status === 'closed' ? 'Closed' : 'Open'}</Text></View>
+            <View style={[st.chip, { backgroundColor: t.status === 'closed' ? '#e7f2ff' : '#fff4dc' }]}><Text style={[st.chipT, { color: t.status === 'closed' ? C.p : C.gold }]}>{t.status === 'closed' ? 'Closed' : 'Open'}</Text></View>
           </View>
           <Text style={[st.bN, { marginTop: 6 }]}>{t.subj}</Text>
           <Text style={st.bS}>{t.cat} • {new Date(t.created).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+          {t.bk ? <Text style={st.bS}>Booking {t.bk}</Text> : null}
+          {t.tk ? <Text style={st.bS}>Related to ticket #{t.tk}</Text> : null}
           <Text style={[st.bS, { marginTop: 6, color: C.ink }]}>{t.msg}</Text>
+          <Btn label="Follow up on this ticket" kind="soft" icon="chatbubble-ellipses-outline" onPress={() => navigation.navigate('RaiseTicket', { tk: t.id })} style={{ marginTop: 10, minHeight: 42 }} />
         </Card>
       ))}
     </Screen>
@@ -278,7 +424,8 @@ export function Profile({ navigation }) {
       <Card>
         <Row icon="calendar-outline" label="My Bookings" value={upcoming.length ? upcoming.length + ' upcoming' : 'View all bookings'} onPress={() => navigation.navigate('Bookings')} />
         <Row icon="gift-outline" label="Offers & Coupons" value="Deals for members" onPress={() => navigation.navigate('Offers')} />
-        <Row icon="ticket-outline" label="My Tickets" value="Raise and track your requests" onPress={() => navigation.navigate('MyTickets')} last />
+        <Row icon="add-circle-outline" label="Raise a Ticket" value="Any category, Other, or about your tickets" onPress={() => navigation.navigate(app.loggedIn ? 'RaiseTicket' : 'Login')} />
+        <Row icon="ticket-outline" label="My Tickets" value={app.tickets.length ? app.tickets.length + ' raised - track or follow up' : 'Raise and track your requests'} onPress={() => navigation.navigate('MyTickets')} last />
       </Card>
 
       <Text style={st.sec}>Account & settings</Text>
@@ -288,7 +435,9 @@ export function Profile({ navigation }) {
 
       <Text style={st.sec}>Help & support</Text>
       <Card>
-        <Row icon="help-circle-outline" label="Help & Support" value="Raise a ticket or get in touch" onPress={() => (upcoming.length || app.bookings.length ? navigation.navigate('Bookings') : Linking.openURL('mailto:' + SUPPORT_EMAIL).catch(() => {}))} />
+        <Row icon="help-circle-outline" label="Help & Support" value="Raise a ticket for any issue" onPress={() => navigation.navigate(app.loggedIn ? 'RaiseTicket' : 'Login')} />
+        <Row icon="logo-whatsapp" label="Chat on WhatsApp" value={CAFE_PHONE_SHOW} onPress={() => openWhatsApp('Hi Heritage Gaming Cafe! I need help.')} />
+        <Row icon="call-outline" label="Call us" value={CAFE_PHONE_SHOW} onPress={callCafe} />
         <Row icon="mail-outline" label="Email us" value={SUPPORT_EMAIL} onPress={() => Linking.openURL('mailto:' + SUPPORT_EMAIL).catch(() => {})} last />
       </Card>
 
@@ -558,6 +707,8 @@ const st = StyleSheet.create({
   ta: { minHeight: 110, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12, color: C.ink, fontSize: 15 },
   cc: { textAlign: 'right', color: C.muted, fontSize: 11.5, marginTop: 4 },
   err: { color: C.bad, fontWeight: '700', marginTop: 6 },
+  cat: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line },
+  catT: { fontWeight: '700', color: C.ink, fontSize: 13.5 },
   okIc: { width: 64, height: 64, borderRadius: 32, backgroundColor: C.ok, alignItems: 'center', justifyContent: 'center' },
   okT: { fontSize: 22, fontWeight: '900', color: C.ink, marginTop: 12 },
   okP: { color: C.muted, textAlign: 'center', marginTop: 6, lineHeight: 20 },

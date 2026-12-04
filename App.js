@@ -14,6 +14,7 @@ import { Bookings, TicketScreen, RaiseTicket, MyTickets, Profile, Login, EditPro
 import { BookFlow } from './Booking'
 import { CookieBanner, CookiePolicy, loadConsent } from './Cookie'
 import { NotFound } from './NotFound'
+import { FloatingHelp } from './Floating'
 
 const Stack = createNativeStackNavigator()
 const Tab = createBottomTabNavigator()
@@ -106,6 +107,7 @@ export default function App() {
               <Stack.Screen name="NotFound" component={NotFound} />
             </Stack.Navigator>
           </NavigationContainer>
+          <FloatingHelp navRef={navRef} />
           <CookieBanner onPolicy={() => navRef.current && navRef.current.navigate('CookiePolicy')} />
         </View>
       </AppProvider>
