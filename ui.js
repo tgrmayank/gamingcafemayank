@@ -75,6 +75,9 @@ export function Card({ children, style }) {
 // game picture (photo for tables/board games, coloured badge for console games)
 export function GameTile({ g, size = 52 }) {
   if (!g) return <View style={{ width: size, height: size }} />
+  if (g.imgUrl) {
+    return <Image source={{ uri: g.imgUrl }} style={{ width: size, height: size, borderRadius: 14, backgroundColor: '#fff' }} resizeMode="contain" />
+  }
   if (g.img && GIMG[g.img]) {
     return <Image source={GIMG[g.img]} style={{ width: size, height: size, borderRadius: 14, backgroundColor: '#fff' }} resizeMode="contain" />
   }

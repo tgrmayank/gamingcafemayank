@@ -3,9 +3,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, AppState } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { COUPONS, DET, POLICY_VERSION, isPast, validName, validPhone } from './data'
+import { COUPONS, DET, GAMES, POLICY_VERSION, isPast, validName, validPhone } from './data'
 import {
-  bootSession, configured, getSession, googleUser, insert, removeProof, reasonOf, rpc, select, signOut, uploadProof, upsert, userId,
+  bootSession, configured, getSession, googleUser, insert, removeProof, reasonOf, rpc, select, signOut, storageUrl, uploadProof, upsert, userId,
 } from './supabase'
 
 const K = {
@@ -92,8 +92,19 @@ export function AppProvider({ children }) {
   const loadCatalog = useCallback(async () => {
     if (!configured) return
     try {
-      const g = await select('games', 'select=name,price_per_hour,active')
-      ;(g || []).forEach((x) => { if (DET[x.name]) DET[x.name].pr = Number(x.price_per_hour) })
+      const g = await select('games', 'select=name,category,platform,genre,players,price_per_hour,active,image_path')
+      ;(g || []).forEach((x) => {
+        let it = GAMES.find((k) => k.n === x.name)
+        if (!it) {
+          // a game added from the admin app
+          if (x.active === false) return
+          it = { n: x.name, c: x.category || 'Console', p: x.platform || '', g: x.genre || 'Games', pl: x.players || '1-4', col: '#0a4fd6,#29b6f6', ab: String(x.name).slice(0, 2).toUpperCase() }
+          GAMES.push(it)
+          DET[x.name] = { d: '', f: [], age: '3+', pr: Number(x.price_per_hour) }
+        }
+        if (DET[x.name]) DET[x.name].pr = Number(x.price_per_hour)
+        it.imgUrl = x.image_path ? storageUrl('game-images', x.image_path) : undefined
+      })
       const c = await select('coupons', 'select=code,active')
       const off = {}
       ;(c || []).forEach((x) => { if (x.active === false) off[x.code] = true })

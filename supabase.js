@@ -1,7 +1,7 @@
 // Supabase connection (plain REST, no extra library). Keys come from Vercel environment variables:
 //   SUPABASE_URL        e.g. https://abcd1234.supabase.co      (EXPO_PUBLIC_SUPABASE_URL also works)
 //   SUPABASE_ANON_KEY   the public "anon" key (NEVER the service_role key)   (EXPO_PUBLIC_SUPABASE_ANON_KEY also works)
-// Expo only injects variables that start with EXPO_PUBLIC_ into the web bundle, so scripts/gen-env.js
+// Expo only injects variables that start with EXPO_PUBLIC_ into the web bundle, so gen-env.js
 // copies SUPABASE_URL / SUPABASE_ANON_KEY into env.generated.js before the build.
 // On Vercel: Project > Settings > Environment Variables, then redeploy.
 // If the keys are missing the app keeps working in local-only demo mode.
@@ -26,7 +26,7 @@ async function raw(path, { method = 'GET', body, headers = {}, token, timeout = 
     const res = await fetch(URL + path, {
       method,
       signal: ctl ? ctl.signal : undefined,
-      headers: { apikey: KEY, Authorization: 'Bearer ' + (token || KEY), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      headers: { apikey: KEY, ...(token || KEY.indexOf('eyJ') === 0 ? { Authorization: 'Bearer ' + (token || KEY) } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     const txt = await res.text()
@@ -159,6 +159,9 @@ export async function signOut() {
   await save(null)
   if (t && configured) { try { await raw('/auth/v1/logout', { method: 'POST', token: t, timeout: 5000 }) } catch (e) {} }
 }
+
+// public picture (game images uploaded from the admin app)
+export const storageUrl = (bucket, path) => URL + '/storage/v1/object/public/' + bucket + '/' + path
 
 // ---------- payment screenshot (private storage bucket) ----------
 export async function uploadProof(path, uri) {
