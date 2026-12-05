@@ -31,6 +31,11 @@ export function Bookings({ navigation }) {
     return unsub
   }, [navigation])
 
+  useEffect(() => {
+    const unsub = navigation.addListener('focus', () => { if (app.cloud) app.refresh() })
+    return unsub
+  }, [navigation, app.cloud])
+
   const up = app.bookings.filter((b) => b.st === 'confirmed' && !isPast(b)).sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : 1))
   const past = app.bookings.filter((b) => !(b.st === 'confirmed' && !isPast(b)))
 
@@ -356,13 +361,22 @@ export function MyTickets({ navigation }) {
         <Card key={t.id}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={st.bN}>#{t.id}</Text>
-            <View style={[st.chip, { backgroundColor: t.status === 'closed' ? '#e7f2ff' : '#fff4dc' }]}><Text style={[st.chipT, { color: t.status === 'closed' ? C.p : C.gold }]}>{t.status === 'closed' ? 'Closed' : 'Open'}</Text></View>
+            <View style={[st.chip, { backgroundColor: t.status === 'closed' ? '#e7f2ff' : t.status === 'in_progress' ? '#e8f7ee' : '#fff4dc' }]}><Text style={[st.chipT, { color: t.status === 'closed' ? C.p : t.status === 'in_progress' ? C.ok : C.gold }]}>{t.status === 'closed' ? 'Closed' : t.status === 'in_progress' ? 'In progress' : 'Open'}</Text></View>
           </View>
           <Text style={[st.bN, { marginTop: 6 }]}>{t.subj}</Text>
           <Text style={st.bS}>{t.cat} • {new Date(t.created).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
           {t.bk ? <Text style={st.bS}>Booking {t.bk}</Text> : null}
           {t.tk ? <Text style={st.bS}>Related to ticket #{t.tk}</Text> : null}
           <Text style={[st.bS, { marginTop: 6, color: C.ink }]}>{t.msg}</Text>
+          {t.reply ? (
+            <View style={st.reply}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Ionicons name="chatbubble-ellipses" size={14} color={C.ok} />
+                <Text style={st.replyH}>Reply from Heritage Gaming Cafe</Text>
+              </View>
+              <Text style={st.replyT}>{t.reply}</Text>
+            </View>
+          ) : null}
           <Btn label="Follow up on this ticket" kind="soft" icon="chatbubble-ellipses-outline" onPress={() => navigation.navigate('RaiseTicket', { tk: t.id })} style={{ marginTop: 10, minHeight: 42 }} />
         </Card>
       ))}
@@ -719,6 +733,9 @@ const st = StyleSheet.create({
   ta: { minHeight: 110, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12, color: C.ink, fontSize: 15 },
   cc: { textAlign: 'right', color: C.muted, fontSize: 11.5, marginTop: 4 },
   err: { color: C.bad, fontWeight: '700', marginTop: 6 },
+  reply: { backgroundColor: '#e8f7ee', borderRadius: 12, padding: 10, marginTop: 10 },
+  replyH: { color: C.ok, fontWeight: '900', fontSize: 12 },
+  replyT: { color: C.ink, fontSize: 13, lineHeight: 19, marginTop: 4 },
   cat: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line },
   catT: { fontWeight: '700', color: C.ink, fontSize: 13.5 },
   okIc: { width: 64, height: 64, borderRadius: 32, backgroundColor: C.ok, alignItems: 'center', justifyContent: 'center' },

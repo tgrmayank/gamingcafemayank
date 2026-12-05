@@ -6,9 +6,22 @@
     "orientation": "portrait",
     "icon": "./logo.png",
     "userInterfaceStyle": "light",
-    "splash": { "image": "./logo.png", "resizeMode": "contain", "backgroundColor": "#061a4a" },
-    "android": { "package": "com.heritage.gamingcafe" },
-    "ios": { "bundleIdentifier": "com.heritage.gamingcafe" },
-    "web": { "bundler": "metro", "output": "single", "favicon": "./logo.png" }
+    "splash": {
+      "image": "./logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#061a4a"
+    },
+    "android": {
+      "package": "com.heritage.gamingcafe"
+    },
+    "ios": {
+      "bundleIdentifier": "com.heritage.gamingcafe"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./logo.png"
+    },
+    "scheme": "heritagegaming"
   }
 }

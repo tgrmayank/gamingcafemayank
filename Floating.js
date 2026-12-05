@@ -48,7 +48,7 @@ function deepName(st) {
   return r.state ? deepName(r.state) || r.name : r.name
 }
 
-export function FloatingHelp({ navRef }) {
+export function FloatingHelp({ navRef, hidden }) {
   const app = useApp()
   const insets = useSafeAreaInsets()
   const pulse = useRef(new Animated.Value(0)).current
@@ -71,6 +71,8 @@ export function FloatingHelp({ navRef }) {
     const who = app.name ? '\n\n(Name: ' + app.name + (app.phone ? ', Mobile: +91 ' + app.phone : '') + ')' : ''
     openWhatsApp((BY_SCREEN[name] || DEFAULT_MSG) + who)
   }
+
+  if (hidden) return null
 
   const ring = { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] }) }] }
 

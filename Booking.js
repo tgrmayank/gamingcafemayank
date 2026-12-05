@@ -9,6 +9,7 @@ import QRCode from 'react-native-qrcode-svg'
 import { C, IMG, shadow } from './theme'
 import { AgeNote, Btn, Chip, GameTile, LegalNote } from './ui'
 import { useApp } from './store'
+import { reasonText } from './supabase'
 import { PrinterTicket, TicketDock } from './Ticket'
 import {
   BOOK_CATS, CLOSE, COUPONS, GAMES, OPEN, QR_SECS, UPI_ID, UPI_NAME, bkhs, calc, checkCoupon, dk, dlabel, dlong, gmax,
@@ -20,6 +21,8 @@ const paise = () => Math.round(1 + Math.floor(Math.random() * 99)) / 100
 
 export function BookFlow({ navigation, route }) {
   const app = useApp()
+  // busy slots of everybody (from the database) + my own bookings
+  const taken = app.slots && app.slots.length ? app.slots.concat(app.bookings) : app.bookings
   const gi0 = route.params && route.params.gi != null ? route.params.gi : -1
   const [B, setB] = useState(() => ({
     step: gi0 >= 0 ? 2 : 1, gi: gi0, date: dk(new Date()), time: null, hrs: 1,
@@ -36,7 +39,7 @@ export function BookFlow({ navigation, route }) {
 
   const upd = (patch) => {
     const n = { ...B, ...patch }
-    if (n.time !== null && !slotOk(n.time, n, app.bookings)) n.time = null
+    if (n.time !== null && !slotOk(n.time, n, taken)) n.time = null
     setErr('')
     setB(n)
   }
@@ -78,7 +81,7 @@ export function BookFlow({ navigation, route }) {
   const finalize = (pay) => {
     const b = Bref.current
     const g = GAMES[b.gi]
-    if (!slotOk(b.time, b, app.bookings)) {
+    if (!slotOk(b.time, b, taken)) {
       setGw(false)
       setB({ ...b, step: 2, time: null })
       setErr('That slot is no longer available. Pick another.')
@@ -94,9 +97,15 @@ export function BookFlow({ navigation, route }) {
     }
     setGw(false)
     setProc(rec)
-    setTimeout(() => {
-      app.addBooking(rec)
+    const saving = app.saveBooking(rec) // saved in the database; the server re-checks slot, price, block and maintenance
+    setTimeout(async () => {
+      const res = await saving
       setProc(null)
+      if (!res.ok) {
+        setB((cur) => ({ ...cur, step: 2, time: null }))
+        setErr(reasonText(res.reason))
+        return
+      }
       setB((cur) => ({ ...cur, done: rec }))
     }, 3000)
   }
@@ -257,12 +266,12 @@ export function BookFlow({ navigation, route }) {
             {(() => {
               const hrsList = []
               for (let h = OPEN; h < CLOSE; h++) hrsList.push(h)
-              const any = hrsList.some((h) => slotOk(h, B, app.bookings))
+              const any = hrsList.some((h) => slotOk(h, B, taken))
               if (!any) return <Text style={s.none}>No slots left for this day. Pick another date.</Text>
               return (
                 <View style={s.slots}>
                   {hrsList.map((h) => (
-                    <Chip key={h} on={B.time === h} disabled={!slotOk(h, B, app.bookings)} onPress={() => upd({ time: h })}>{bkhs(h)}</Chip>
+                    <Chip key={h} on={B.time === h} disabled={!slotOk(h, B, taken)} onPress={() => upd({ time: h })}>{bkhs(h)}</Chip>
                   ))}
                 </View>
               )

@@ -39,3 +39,24 @@ Login: Google -> mobile number -> success. Offers + coupons, Notifications, Prof
 
 ## Real Google login (baad me)
 `googleAuth.js` ke `signInWithGoogle()` me demo code hata kar real login lagao. Return: `{ name, email, picture }`.
+
+## Supabase (database + Google login) + Vercel keys
+1. supabase.com par project banao. SQL Editor me `supabase.sql` ka poora text paste karke Run karo (dobara run karna safe hai).
+2. Supabase > Authentication > Providers > Google: ON karo, Google Cloud ka Client ID / Secret daalo.
+3. Authentication > URL Configuration: Site URL = apni Vercel site, Redirect URLs me bhi wahi site (testing ke liye `http://localhost:8081` bhi).
+4. Supabase > Project Settings > API se 2 cheezein copy karo: Project URL aur `anon` public key.
+5. Vercel > Project > Settings > Environment Variables me ye 2 add karo (Production + Preview), phir Redeploy:
+       EXPO_PUBLIC_SUPABASE_URL
+       EXPO_PUBLIC_SUPABASE_ANON_KEY
+   `service_role` key kabhi app ya Vercel me mat daalna.
+6. Site par ek baar Google se login karo, phir SQL Editor me apne ko admin banao (steps `supabase.sql` ke top par likhe hain).
+
+Keys na ho to app purane local/demo mode me chalta hai.
+
+## Admin commands (SQL Editor ya apna admin app)
+    select admin_ban_phone('9876543210', 'Fake bookings');        -- phone permanent ban (Banned page dikhega)
+    select admin_unban_phone('9876543210');
+    select admin_set_maintenance(true, 'Website under maintenance', 'Back soon!', now() + interval '2 hours');
+    select admin_set_maintenance(false);                           -- site wapas on
+UPI payment verify: `bookings` table me `payment_status` ko `Paid` karo. Ticket reply: `tickets` me `admin_reply` likho (status `in_progress` / `closed`).
+Naye files: `supabase.js` (connection), `Status.js` (Maintenance + Banned pages), `supabase.sql`.

@@ -58,7 +58,7 @@ export const LEGAL = {
     [
      [
       "p",
-      "In this app, your profile, bookings, notifications and any payment screenshot are saved in your own browser or device storage. We do not use third-party advertising cookies or trackers. The cafe may also keep booking and payment records at the counter and in its UPI or bank statement."
+      "Your profile, bookings, support tickets, notification read-status and any payment screenshot you upload are stored in our secure cloud database (hosted by Supabase) so that they are available on all your devices, and a copy is cached in your browser or device storage. Access is protected by account-level security rules, and only authorised cafe staff can see the records needed to verify bookings and payments. We do not use third-party advertising cookies or trackers. The cafe may also keep booking and payment records at the counter and in its UPI or bank statement."
      ],
      [
       "ul",
@@ -526,3 +526,21 @@ LEGAL.children = {
     ]],
   ],
 }
+
+LEGAL.terms.sections.push(['Fake bookings and permanent block', [
+  ['p', 'Every booking must be made with a genuine intention to play. Fake, false, repeated no-show or abusive bookings block slots that other players could have used and cause loss to the cafe.'],
+  ['ul', [
+    'If the cafe finds fake or fraudulent bookings, it may permanently block the mobile number that was used. A blocked number cannot log in, create an account or book online.',
+    'Upcoming bookings made with a blocked number are cancelled. Any refund is handled under the Refund Policy.',
+    'You will see a notice in the app with a reference number. You can ask for a review on WhatsApp or by email, quoting that reference.',
+    'The cafe may refuse entry or service at the counter to a person whose number is blocked.',
+  ]],
+]])
+
+LEGAL.privacy.sections.push(['Blocked numbers (fraud prevention)', [
+  ['p', 'To protect the cafe and other customers from fake bookings, we may keep a record of a mobile number that has been permanently blocked, together with the reason, the date and a reference number. We keep this record even if the account is deleted, because it is needed to prevent the same misuse again (a legitimate use under Section 7 of the DPDP Act). The record is used only for this purpose, is not sold or shared, and can be reviewed on request through our Grievance Officer.'],
+]])
+
+LEGAL.privacy.sections.push(['Cloud service providers', [
+  ['p', 'We use Supabase (database, login and file storage) and Vercel (website hosting) as service providers (Data Processors) to run this app. They process data only on our instructions and under their own security commitments. Sign-in with Google shares your name, email address and profile picture with us, as allowed by you on the Google screen.'],
+]])
