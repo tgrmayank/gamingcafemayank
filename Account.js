@@ -4,7 +4,7 @@ import { ActivityIndicator, Animated, Linking, Modal, Pressable, ScrollView, Sty
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { C, shadow } from './theme'
-import { Btn, Card, Empty, GameTile, Header, LegalNote, Row, Screen } from './ui'
+import { AgeNote, Btn, Card, Empty, GameTile, Header, LegalNote, Row, Screen } from './ui'
 import { useApp } from './store'
 import { PrinterTicket, TicketDock, ticketStatus } from './Ticket'
 import { LEGAL } from './legalData'
@@ -444,6 +444,7 @@ export function Profile({ navigation }) {
       <Text style={st.sec}>Legal & privacy</Text>
       <Card>
         <Row icon="document-text-outline" label="Terms & Conditions" value="Rules for bookings and payments" onPress={() => navigation.navigate('Legal', { k: 'terms' })} />
+        <Row icon="shield-half-outline" label="Children’s Data & Age Policy" value="18+ only, how we protect minors’ data" onPress={() => navigation.navigate('Legal', { k: 'children' })} />
         <Row icon="refresh-circle-outline" label="Refund Policy" value="Cancellations and UPI payments" onPress={() => navigation.navigate('Legal', { k: 'refund' })} />
         <Row icon="shield-checkmark-outline" label="Privacy Policy" value="How your data is used and your rights" onPress={() => navigation.navigate('Legal', { k: 'privacy' })} />
         <Row icon="finger-print-outline" label="Cookie Policy" value="What we store on your device" onPress={() => navigation.navigate('CookiePolicy')} />
@@ -483,6 +484,7 @@ export function Login({ navigation }) {
   const [name, setName] = useState(app.name || (app.google && app.google.name) || '')
   const [phone, setPhone] = useState(app.phone || '')
   const [ok, setOk] = useState(false)
+  const [adult, setAdult] = useState(false)
   const [e, setE] = useState({})
   const phoneRef = useRef(null)
   const doneT = useRef(null)
@@ -507,10 +509,11 @@ export function Login({ navigation }) {
     const er = {}
     if (!validName(name)) er.n = 'Please enter your full name'
     if (!validPhone(phone)) er.p = 'Enter a valid 10-digit mobile number'
+    if (!adult) er.a = 'You must confirm that you are 18 or older to continue'
     if (!ok) er.c = 'Please tick the box to give your consent'
     setE(er)
     if (Object.keys(er).length) return
-    app.login(name, phone, g)
+    app.login(name, phone, g, true)
     setStep(3)
     Animated.spring(pop, { toValue: 1, friction: 5, useNativeDriver: true }).start()
     doneT.current = setTimeout(() => navigation.goBack(), 1500)
@@ -548,7 +551,8 @@ export function Login({ navigation }) {
 
         {step === 1 ? (
           <>
-            <Pressable style={({ pressed }) => [st.gBtn, { marginTop: 18 }, pressed && { opacity: 0.85 }]} onPress={google} disabled={busy}>
+            <AgeNote go={(k) => navigation.navigate('Legal', { k })} style={{ marginTop: 14 }} />
+            <Pressable style={({ pressed }) => [st.gBtn, { marginTop: 6 }, pressed && { opacity: 0.85 }]} onPress={google} disabled={busy}>
               {busy ? <ActivityIndicator size="small" color={C.p} /> : <GoogleIcon size={22} />}
               <Text style={st.gBtnT}>{busy ? 'Connecting to Google...' : 'Continue with Google'}</Text>
             </Pressable>
@@ -582,6 +586,14 @@ export function Login({ navigation }) {
               <TextInput ref={phoneRef} style={st.ti} value={phone} onChangeText={(v) => { setPhone(v.replace(/\D/g, '').slice(0, 10)); setE({ ...e, p: null }) }} placeholder="10-digit mobile number" placeholderTextColor="#98a6c4" keyboardType="number-pad" maxLength={10} onSubmitEditing={submit} />
             </View>
             {e.p ? <Text style={st.err2}>{e.p}</Text> : null}
+            <Pressable style={st.cons} onPress={() => { setAdult(!adult); setE({ ...e, a: null }) }}>
+              <Ionicons name={adult ? 'checkbox' : 'square-outline'} size={24} color={adult ? C.p : C.muted} />
+              <Text style={st.consT}>
+                I confirm that I am <Text style={{ fontWeight: '900' }}>18 years of age or older</Text>. I understand that persons under 18 cannot create an account or make a booking. See the{' '}
+                <Text style={{ color: C.p, fontWeight: '700' }} onPress={() => navigation.navigate('Legal', { k: 'children' })}>Children’s Data & Age Policy</Text>.
+              </Text>
+            </Pressable>
+            {e.a ? <Text style={st.err2}>{e.a}</Text> : null}
             <Pressable style={st.cons} onPress={() => { setOk(!ok); setE({ ...e, c: null }) }}>
               <Ionicons name={ok ? 'checkbox' : 'square-outline'} size={24} color={ok ? C.p : C.muted} />
               <Text style={st.consT}>
@@ -643,7 +655,7 @@ export function Legal({ navigation, route }) {
   const [k, setK] = useState((route.params && route.params.k) || 'terms')
   useEffect(() => { if (route.params && route.params.k) setK(route.params.k) }, [route.params && route.params.k])
   const D = LEGAL[k] || LEGAL.terms
-  const tabs = [['terms', 'Terms'], ['privacy', 'Privacy'], ['refund', 'Refund']]
+  const tabs = [['terms', 'Terms'], ['privacy', 'Privacy'], ['children', 'Children'], ['refund', 'Refund']]
   return (
     <Screen>
       <Header title={D.title} sub="Legal" onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'))} />

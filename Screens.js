@@ -5,9 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import * as Clipboard from 'expo-clipboard'
 import { C, GAMES as HOME_TILES, GIMG, IMG, shadow } from './theme'
-import { Btn, Card, Chip, Empty, GameTile, Header, Screen } from './ui'
+import { AgeNote, Btn, Card, Chip, Empty, GameTile, Header, Screen } from './ui'
 import { useApp } from './store'
-import { DET, GAMES, GCATS, OFFERS, OFFER_ICON, agoText, buildNotifs, gmax, gmin, rate, rs } from './data'
+import { DET, GAMES, GCATS, OFFERS, OFFER_ICON, agoText, buildNotifs, gbyname, gmax, gmin, rate, rs } from './data'
 
 const Title = ({ children }) => <Text style={s.title}>{children}</Text>
 
@@ -244,9 +244,10 @@ export function GameDetail({ navigation, route }) {
         <View style={{ padding: 16 }}>
           <View style={s.dFacts}>
             <DFact icon="people-outline" l="Players" v={String(x.pl).replace('-', '\u2013')} />
-            <DFact icon="shield-checkmark-outline" l="Age" v={e.age} />
+            <DFact icon="shield-checkmark-outline" l="Age" v="18+ only" />
             <DFact icon="game-controller-outline" l="Mode" v={mode} />
           </View>
+          <AgeNote go={(k) => navigation.navigate('Legal', { k })} style={{ marginTop: 14 }} />
           <Text style={s.dH}>About this game</Text>
           <Text style={s.dP}>{e.d}</Text>
           <Text style={s.dH}>What you get</Text>
@@ -401,40 +402,132 @@ export function OfferDetail({ navigation, route }) {
 }
 
 // ---------------- Notifications ----------------
+const NT_COL = { ok: [C.ok, '#e8f7ee'], bad: [C.bad, '#fdecea'], gold: [C.gold, C.goldBg], '': [C.p, '#e7f2ff'] }
+const NT_FILTERS = ['All', 'Bookings', 'Offers', 'Updates']
+
+// work out category + picture for a notification (booking ones show the game)
+function ntInfo(n, bookings) {
+  const m = /^(bk-x-|bk-|pay-|rm-)(.+)$/.exec(n.id)
+  if (m) {
+    const b = bookings.find((x) => x.id === m[2])
+    return { cat: 'Bookings', game: b ? gbyname(b.gn) : null }
+  }
+  if (n.id === 'off-week') return { cat: 'Offers', banner: IMG.banner }
+  if (n.id.indexOf('off-') === 0) return { cat: 'Offers', tile: IMG.offers }
+  if (n.id === 'welcome') return { cat: 'Updates', banner: IMG.update }
+  return { cat: 'Updates' }
+}
+
 export function Notifications({ navigation }) {
   const app = useApp()
-  const list = useMemo(() => buildNotifs(app.bookings, app.nbase), [app.bookings, app.nbase])
-  const unread = list.filter((n) => app.read.indexOf(n.id) < 0)
-  const colors = { ok: [C.ok, '#e8f7ee'], bad: [C.bad, '#fdecea'], gold: [C.gold, C.goldBg], '': [C.p, '#e7f2ff'] }
+  const [f, setF] = useState('All')
+  const base = useMemo(() => buildNotifs(app.bookings, app.nbase), [app.bookings, app.nbase])
+  const list = useMemo(() => {
+    const age = { id: 'age-18', ic: 'shield-checkmark-outline', k: '', t: 'Adults only: 18+', p: 'Accounts and bookings are for players aged 18 and above. Read our Children’s Data & Age Policy.', ts: app.nbase - 172800000, go: 'AgePolicy' }
+    return base.concat([age]).sort((a, b) => b.ts - a.ts).map((n) => ({ ...n, ...ntInfo(n, app.bookings) }))
+  }, [base, app.bookings, app.nbase])
+  const isNew = (n) => app.read.indexOf(n.id) < 0
+  const unread = list.filter(isNew)
+  const shown = list.filter((n) => f === 'All' || n.cat === f)
+  const dayStart = new Date().setHours(0, 0, 0, 0)
+  const groups = [['Today', shown.filter((n) => n.ts >= dayStart)], ['Earlier', shown.filter((n) => n.ts < dayStart)]].filter((g) => g[1].length)
+  const tabGo = ['Bookings', 'Offers', 'Games']
+
+  const open = (n) => {
+    app.markRead([n.id])
+    if (n.go === 'AgePolicy') return navigation.navigate('Legal', { k: 'children' })
+    if (!n.go) return
+    if (tabGo.indexOf(n.go) >= 0) navigation.navigate('Tabs', { screen: n.go })
+    else navigation.navigate(n.go)
+  }
+
+  const card = (n) => {
+    const [fg, bg] = NT_COL[n.k] || NT_COL['']
+    const fresh = isNew(n)
+    return (
+      <Pressable key={n.id} style={({ pressed }) => [nz.card, fresh && nz.cardNew, pressed && { opacity: 0.9 }]} onPress={() => open(n)}>
+        {n.banner ? <Image source={n.banner} style={nz.banner} resizeMode="cover" /> : null}
+        <View style={nz.row}>
+          <View style={nz.media}>
+            {n.game ? (
+              <GameTile g={n.game} size={52} />
+            ) : n.tile ? (
+              <Image source={n.tile} style={nz.tile} resizeMode="contain" />
+            ) : (
+              <View style={[nz.tile, { backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }]}>
+                <Ionicons name={n.ic} size={26} color={fg} />
+              </View>
+            )}
+            <View style={[nz.badge, { backgroundColor: fg }]}><Ionicons name={n.ic} size={11} color="#fff" /></View>
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={nz.meta}>
+              <Text style={[nz.cat, { color: fg }]}>{n.cat.toUpperCase()}</Text>
+              <Text style={nz.ago}>{agoText(n.ts)}</Text>
+            </View>
+            <Text style={nz.t}>{n.t}</Text>
+            <Text style={nz.p}>{n.p}</Text>
+          </View>
+          {fresh ? <View style={nz.dot} /> : null}
+        </View>
+      </Pressable>
+    )
+  }
+
   return (
     <Screen>
-      <Header
-        title="Notifications"
-        onBack={() => navigation.goBack()}
-        right={unread.length ? <Pressable onPress={() => app.markRead(list.map((n) => n.id))}><Text style={s.secLink}>Mark all read</Text></Pressable> : null}
-      />
-      {list.map((n) => {
-        const isNew = app.read.indexOf(n.id) < 0
-        const [fg, bg] = colors[n.k] || colors['']
-        return (
-          <Pressable
-            key={n.id}
-            style={[s.nt, isNew && { borderColor: C.p }]}
-            onPress={() => { app.markRead([n.id]); if (n.go) navigation.navigate(n.go === 'Bookings' || n.go === 'Offers' || n.go === 'Games' ? 'Tabs' : n.go, n.go === 'Bookings' || n.go === 'Offers' || n.go === 'Games' ? { screen: n.go } : undefined) }}
-          >
-            <View style={[s.ntIc, { backgroundColor: bg }]}><Ionicons name={n.ic} size={20} color={fg} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.ntT}>{n.t}</Text>
-              <Text style={s.ntP}>{n.p}</Text>
-              <Text style={s.ntA}>{agoText(n.ts)}</Text>
-            </View>
-            {isNew ? <View style={s.newDot} /> : null}
-          </Pressable>
-        )
-      })}
+      <Header title="Notifications" sub="Stay updated" onBack={() => navigation.goBack()} />
+      <View style={[nz.sum, shadow]}>
+        <View style={nz.sumIc}><Ionicons name={unread.length ? 'notifications' : 'notifications-outline'} size={24} color="#fff" /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={nz.sumT}>{unread.length ? unread.length + ' new ' + (unread.length === 1 ? 'notification' : 'notifications') : 'You are all caught up'}</Text>
+          <Text style={nz.sumS}>Bookings, payments, offers and cafe updates</Text>
+        </View>
+        {unread.length ? (
+          <Pressable style={nz.markBtn} onPress={() => app.markRead(list.map((n) => n.id))}><Text style={nz.markT}>Mark all read</Text></Pressable>
+        ) : null}
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+        {NT_FILTERS.map((k) => {
+          const c = k === 'All' ? list.length : list.filter((n) => n.cat === k).length
+          return <Chip key={k} on={f === k} onPress={() => setF(k)}>{k} {c}</Chip>
+        })}
+      </ScrollView>
+
+      {!groups.length ? <Empty icon="notifications-off-outline" title="Nothing here yet" sub="New updates will show up in this list." /> : null}
+      {groups.map(([label, items]) => (
+        <View key={label}>
+          <Text style={nz.grp}>{label}</Text>
+          {items.map(card)}
+        </View>
+      ))}
     </Screen>
   )
 }
+
+const nz = StyleSheet.create({
+  sum: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.navy, borderRadius: 20, padding: 14 },
+  sumIc: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.p, alignItems: 'center', justifyContent: 'center' },
+  sumT: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  sumS: { color: '#aac4ee', fontSize: 12, marginTop: 2 },
+  markBtn: { backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
+  markT: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  grp: { fontSize: 13, fontWeight: '900', color: C.muted, letterSpacing: 1.2, marginTop: 18, marginBottom: 10, textTransform: 'uppercase' },
+  card: { backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.line, marginBottom: 12, overflow: 'hidden', ...shadow },
+  cardNew: { borderColor: C.p, borderWidth: 1.5 },
+  banner: { width: '100%', aspectRatio: 2.6, backgroundColor: '#e7f2ff' },
+  row: { flexDirection: 'row', gap: 12, padding: 12 },
+  media: { width: 56, height: 56 },
+  tile: { width: 52, height: 52, borderRadius: 14, backgroundColor: '#fff' },
+  badge: { position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  meta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cat: { fontSize: 10.5, fontWeight: '900', letterSpacing: 1.1 },
+  ago: { fontSize: 11.5, color: C.muted, fontWeight: '600' },
+  t: { fontSize: 15.5, fontWeight: '900', color: C.ink, marginTop: 3 },
+  p: { color: '#2a3b63', fontSize: 13, lineHeight: 19, marginTop: 3 },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#ff3b3b', marginTop: 4 },
+})
 
 const s = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '900', color: C.ink, marginBottom: 12 },

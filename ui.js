@@ -112,7 +112,24 @@ export function Row({ icon, label, value, onPress, danger, last, right }) {
   return onPress ? <Pressable onPress={onPress}>{body}</Pressable> : body
 }
 
+// 18+ notice strip (used on games, booking and login)
+export function AgeNote({ go, style }) {
+  return (
+    <View style={[u.age, style]}>
+      <View style={u.ageBadge}><Text style={u.ageBadgeT}>18+</Text></View>
+      <Text style={u.ageT}>
+        Adults only. You must be 18 or older to create an account or book a session.
+        {go ? <Text style={{ color: C.p, fontWeight: '800' }} onPress={() => go('children')}>{' '}Learn more</Text> : null}
+      </Text>
+    </View>
+  )
+}
+
 export const u = StyleSheet.create({
+  age: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff4dc', borderRadius: 14, borderWidth: 1, borderColor: '#f3d9a4', padding: 10, marginBottom: 12 },
+  ageBadge: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },
+  ageBadgeT: { color: '#fff', fontWeight: '900', fontSize: 13 },
+  ageT: { flex: 1, color: '#7a4a0a', fontSize: 12.5, lineHeight: 18, fontWeight: '600' },
   hd: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
   hdBack: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', ...shadow },
   hdSub: { fontSize: 12, color: C.muted, fontWeight: '700' },

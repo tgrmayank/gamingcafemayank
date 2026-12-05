@@ -46,12 +46,12 @@ export function AppProvider({ children }) {
   const loggedIn = validName(name) && validPhone(phone)
 
   // g = Google account { name, email, picture } (optional). If not passed, the saved Google account is kept.
-  const login = useCallback((n, p, g) => {
+  const login = useCallback((n, p, g, adult) => {
     const nn = n.trim().replace(/\s+/g, ' ')
     setName(nn); setPhone(p)
     put(K.name, nn); put(K.phone, p)
     if (g) { setGoogle(g); put(K.google, g) }
-    put(K.consent, { at: new Date().toISOString(), policy: POLICY_VERSION })
+    if (adult === true) put(K.consent, { at: new Date().toISOString(), policy: POLICY_VERSION, adult18: true })
   }, [])
 
   const updateProfile = login

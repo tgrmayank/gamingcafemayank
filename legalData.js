@@ -10,7 +10,7 @@ export const LEGAL = {
     [
      [
       "p",
-      "Heritage Gaming Cafe (“we”, “us”) runs this booking app. Under the Digital Personal Data Protection Act, 2023 (“DPDP Act”) and the DPDP Rules, 2025, we are the Data Fiduciary for the personal data you give us. You are the Data Principal. If you are under 18, your parent or lawful guardian is also treated as the Data Principal for your data."
+      "Heritage Gaming Cafe (“we”, “us”) runs this booking app. Under the Digital Personal Data Protection Act, 2023 (“DPDP Act”) and the DPDP Rules, 2025, we are the Data Fiduciary for the personal data you give us. You are the Data Principal. This app is for adults (18 years and above) only, so we do not knowingly collect or hold the personal data of children. Our Children’s Data & Age Policy explains this in detail."
      ]
     ]
    ],
@@ -98,10 +98,10 @@ export const LEGAL = {
      [
       "ul",
       [
-       "If you are under 18, we need verifiable consent from your parent or lawful guardian before processing your data. A parent or guardian should be present at the counter or must confirm their identity and consent as the cafe asks.",
-       "We do not track or monitor the behaviour of children or show them targeted advertising, and we do not process their data in any way likely to harm their wellbeing.",
-       "The same care applies to a person with a disability who has a lawful guardian.",
-       "If we learn that a child’s data was collected without this consent, we will delete it."
+       "This app and our gaming sessions are for persons aged 18 years or older only. We do not create accounts for, take bookings from, or knowingly collect personal data of anyone under 18.",
+       "We do not track or monitor the behaviour of children or show them targeted advertising, and we do not process any data in a way likely to harm a child’s wellbeing.",
+       "Persons with a disability who have a lawful guardian may be treated as needing guardian consent under the DPDP Act. Please contact us before booking so we can handle your data correctly.",
+       "If we learn that data of a person under 18 has been collected, we will delete it and cancel any related booking. See the Children’s Data & Age Policy for details."
       ]
      ]
     ]
@@ -174,14 +174,14 @@ export const LEGAL = {
  "terms": {
   "title": "Terms & Conditions",
   "intro": "The rules for using the Heritage Gaming Cafe app to book game sessions and pay for them.",
-  "summary": "You must be 18+ (or book with a guardian). Pay at the cafe or by UPI. Cancel from the Bookings page; UPI payments are not refunded if you cancel. Play safely and respect staff and equipment.",
+  "summary": "You must be 18+ to create an account or book. Pay at the cafe or by UPI. Cancel from the Bookings page; UPI payments are not refunded if you cancel. Play safely and respect staff and equipment.",
   "sections": [
    [
     "Acceptance and eligibility",
     [
      [
       "p",
-      "By logging in, booking or paying you agree to these terms and to our Privacy Policy. You must be 18 or older to make a booking. If you are under 18, a parent or guardian must book with you, give consent for your data, and stay responsible for your conduct."
+      "By logging in, booking or paying you agree to these terms and to our Privacy Policy. You must be 18 years or older to create an account, make a booking or play at the cafe. Persons under 18 are not permitted. You confirm your age by ticking the 18+ confirmation when you log in and again before every booking. The boxes are never pre-selected. The cafe may ask for a valid photo ID showing your date of birth at the counter and may refuse entry or cancel a booking if the rules are not met."
      ]
     ]
    ],
@@ -469,4 +469,60 @@ export const LEGAL = {
    ]
   ]
  }
+}
+
+LEGAL.children = {
+  title: 'Children’s Data & Age Policy',
+  intro: 'Heritage Gaming Cafe is an adults-only service. This policy explains how we keep persons under 18 away from accounts and bookings, and how we protect children’s personal data under the Digital Personal Data Protection Act, 2023 (DPDP Act) and the DPDP Rules, 2025.',
+  summary: 'Only people aged 18 or older can create an account, book a slot or play. You must tick the 18+ confirmation yourself each time. We do not knowingly collect data of children, and we delete it if we find it.',
+  sections: [
+    ['Who can use our service', [
+      ['p', 'Our app, accounts, bookings and gaming sessions are meant only for persons who are 18 years of age or older. Under the DPDP Act a “child” is a person below 18 years.'],
+      ['ul', [
+        'You must be 18 or older to create a profile or log in.',
+        'You must be 18 or older to book a game, table or console session.',
+        'Every player named in a booking must also be 18 or older.',
+        'A parent or guardian cannot create an account or book on behalf of a person under 18.',
+      ]],
+    ]],
+    ['How we confirm your age', [
+      ['ul', [
+        'Self-declaration at login: you must tick the box “I am 18 years of age or older”. The box is never pre-selected or auto-filled.',
+        'Self-declaration at booking: you must tick the same confirmation on the Confirm booking step before you can continue to payment.',
+        'Checks at the counter: our staff may ask for a valid photo ID that shows your date of birth. The app does not collect, scan or store this ID. Staff only look at it.',
+        'Refusal: we may refuse entry or service, and cancel a booking, if a player is under 18 or refuses to show ID when asked.',
+      ]],
+      ['p', 'Bookings cancelled because the age rule was not met are handled under our Refund Policy.'],
+    ]],
+    ['Children’s personal data', [
+      ['p', 'Because the service is for adults only, we do not knowingly collect, store or use the personal data of any child. This includes name, mobile number, booking details, photos or payment information.'],
+      ['ul', [
+        'No tracking or behavioural monitoring of children.',
+        'No targeted advertising or marketing aimed at children.',
+        'No processing of data that could harm the wellbeing of a child.',
+        'No sale or sharing of any child’s data.',
+      ]],
+    ]],
+    ['If we find data of a person under 18', [
+      ['p', 'If we learn that an account, booking or other data belongs to a person under 18, we will:'],
+      ['ul', [
+        'suspend the account and cancel any upcoming booking;',
+        'delete the personal data linked to that person, except what the law requires us to keep;',
+        'not use the data for any other purpose in the meantime.',
+      ]],
+    ]],
+    ['Parents and guardians', [
+      ['p', 'If you believe that your child has created an account or made a booking, please write to us. Send the account name, mobile number and booking ID if you have them, and tell us that you are a parent or lawful guardian. We may ask you to verify your identity before we act. We aim to respond within 7 days.'],
+      ['p', 'Email: ' + 'legal@tgrdigitalagency.online'],
+    ]],
+    ['Safe play for adults', [
+      ['p', 'Our staff may stop a session if a player behaves in a way that is unsafe, abusive or harmful to other customers, staff or equipment. Please see the Terms & Conditions for the rules of conduct.'],
+    ]],
+    ['Complaints and your rights', [
+      ['p', 'You can ask us to access, correct or delete your data, and you can withdraw your consent at any time, as set out in our Privacy Policy. If you are not satisfied with our reply, you can write to our Grievance Officer at the email above, and later to the Data Protection Board of India.'],
+    ]],
+    ['Changes to this policy', [
+      ['p', 'We may update this policy when the law or our service changes. The latest version is always in the app under Profile > Legal & privacy. We will ask for your confirmation again if the changes affect how we use your data.'],
+    ]],
+  ],
 }

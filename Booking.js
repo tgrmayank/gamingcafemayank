@@ -7,7 +7,7 @@ import * as Clipboard from 'expo-clipboard'
 import * as ImagePicker from 'expo-image-picker'
 import QRCode from 'react-native-qrcode-svg'
 import { C, IMG, shadow } from './theme'
-import { Btn, Chip, GameTile, LegalNote } from './ui'
+import { AgeNote, Btn, Chip, GameTile, LegalNote } from './ui'
 import { useApp } from './store'
 import { PrinterTicket, TicketDock } from './Ticket'
 import {
@@ -24,7 +24,7 @@ export function BookFlow({ navigation, route }) {
   const [B, setB] = useState(() => ({
     step: gi0 >= 0 ? 2 : 1, gi: gi0, date: dk(new Date()), time: null, hrs: 1,
     pl: gi0 >= 0 ? Math.min(2, gmax(GAMES[gi0])) : 1, note: '', cat: gi0 >= 0 ? GAMES[gi0].c : 'Console',
-    coupon: null, method: 'upi', extra: 0, done: null,
+    coupon: null, method: 'upi', extra: 0, done: null, adult: false,
   }))
   const [gw, setGw] = useState(false)
   const [cp, setCp] = useState(false)
@@ -113,7 +113,7 @@ export function BookFlow({ navigation, route }) {
       if (!app.loggedIn) { pend.current = true; navigation.navigate('Login'); return }
       return upd({ step: 3 })
     }
-    if (B.step === 3) return upd({ step: 4, extra: B.extra || paise() })
+    if (B.step === 3) { if (!B.adult) return; return upd({ step: 4, extra: B.extra || paise() }) }
     if (B.step === 4) return payNow()
   }
 
@@ -157,7 +157,7 @@ export function BookFlow({ navigation, route }) {
   let fSub = '', fBig = '', fDis = false, fBtn = 'Continue'
   if (B.step === 1) { fSub = x ? x.n : 'No game selected'; fBig = x ? rs(bill.r) + '/hr' : '\u2014'; fDis = !x }
   else if (B.step === 2) { fSub = B.time !== null ? dlabel(B.date) + ', ' + bkhs(B.time) + ' \u2013 ' + bkhs(B.time + B.hrs) : 'Pick a start time'; fBig = rs(bill.t); fDis = B.time === null }
-  else if (B.step === 3) { fSub = 'Total'; fBig = rs(bill.t) }
+  else if (B.step === 3) { fSub = B.adult ? 'Total' : 'Confirm 18+ to continue'; fBig = rs(bill.t); fDis = !B.adult }
   else { fSub = 'Amount to pay'; fBig = rs(bill.total); fBtn = B.method === 'cafe' ? 'Confirm booking' : 'Pay ' + rs(bill.total) }
 
   const days = nextDays(7)
@@ -178,6 +178,7 @@ export function BookFlow({ navigation, route }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {B.step <= 2 ? <AgeNote go={(k) => navigation.navigate('Legal', { k })} /> : null}
         {/* ---- step 1 ---- */}
         {B.step === 1 ? (
           <>
@@ -299,6 +300,14 @@ export function BookFlow({ navigation, route }) {
               <Ionicons name="create-outline" size={18} color={C.muted} />
               <TextInput style={s.input} value={B.note} onChangeText={(v) => setB({ ...B, note: v })} placeholder="Anything we should know?" placeholderTextColor="#98a6c4" maxLength={120} />
             </View>
+            <Pressable style={[s.ageBox, B.adult && { borderColor: C.p, backgroundColor: '#f1f7ff' }]} onPress={() => setB({ ...B, adult: !B.adult })}>
+              <Ionicons name={B.adult ? 'checkbox' : 'square-outline'} size={26} color={B.adult ? C.p : C.muted} />
+              <Text style={s.ageBoxT}>
+                I confirm that I am <Text style={{ fontWeight: '900' }}>18 years of age or older</Text> and that every player in this booking is an adult. I understand that the cafe may ask for a valid ID with date of birth at the counter and can refuse entry to anyone under 18. See the{' '}
+                <Text style={{ color: C.p, fontWeight: '800' }} onPress={() => navigation.navigate('Legal', { k: 'children' })}>Children’s Data &amp; Age Policy</Text>.
+              </Text>
+            </Pressable>
+            {!B.adult ? <Text style={s.ageHint}>Tick the box above to continue. It is not selected automatically.</Text> : null}
             <View style={s.hint}>
               <Ionicons name="wallet-outline" size={20} color={C.p} />
               <Text style={s.hintT}>{rs(bill.r)} × {B.hrs} {B.hrs === 1 ? 'hour' : 'hours'}. Choose how to pay on the next step.</Text>
@@ -790,6 +799,9 @@ const s = StyleSheet.create({
   segT: { fontWeight: '800', color: C.ink, fontSize: 13 },
   stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, padding: 4 },
   stepB: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#e7f2ff', alignItems: 'center', justifyContent: 'center' },
+  ageBox: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: '#fff', borderRadius: 16, borderWidth: 2, borderColor: C.line, padding: 12, marginTop: 14 },
+  ageBoxT: { flex: 1, color: C.ink, fontSize: 12.5, lineHeight: 19 },
+  ageHint: { color: C.bad, fontSize: 12, fontWeight: '700', marginTop: 6, marginBottom: 2 },
   stepN: { width: 34, textAlign: 'center', fontSize: 18, fontWeight: '900', color: C.ink },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   none: { backgroundColor: '#fff', padding: 16, borderRadius: 14, color: C.muted, textAlign: 'center' },
