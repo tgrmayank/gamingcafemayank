@@ -6,12 +6,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Platform } from 'react-native'
 
-const URL = (process.env.EXPO_PUBLIC_SUPABASE_URL || '').trim().replace(/\/+$/, '')
-const KEY = (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '').trim()
+const URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '')
+const KEY = (process.env.SUPABASE_ANON_KEY || '').trim()
 export const configured = !!URL && !!KEY
 
 const SKEY = 'hg_session'
-const NATIVE_REDIRECT = 'heritagegaming://auth'
+const NATIVE_REDIRECT = 'gamingcafe.tgrdigitalagency.online://auth'
 let session = null // { access_token, refresh_token, expires_at, user }
 
 // ---------- low level ----------
