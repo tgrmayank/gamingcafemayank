@@ -7,7 +7,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "web": "expo start --web",
-    "build": "expo export -p web"
+    "build": "node scripts/gen-env.js && expo export -p web"
   },
   "dependencies": {
     "@expo/metro-runtime": "~4.0.1",

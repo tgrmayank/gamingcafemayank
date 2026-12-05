@@ -46,8 +46,11 @@ Login: Google -> mobile number -> success. Offers + coupons, Notifications, Prof
 3. Authentication > URL Configuration: Site URL = apni Vercel site, Redirect URLs me bhi wahi site (testing ke liye `http://localhost:8081` bhi).
 4. Supabase > Project Settings > API se 2 cheezein copy karo: Project URL aur `anon` public key.
 5. Vercel > Project > Settings > Environment Variables me ye 2 add karo (Production + Preview), phir Redeploy:
-       EXPO_PUBLIC_SUPABASE_URL
-       EXPO_PUBLIC_SUPABASE_ANON_KEY
+       SUPABASE_URL
+       SUPABASE_ANON_KEY
+   (EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY naam bhi chalte hain.)
+   Build se pehle `scripts/gen-env.js` ye keys `env.generated.js` me copy karta hai. Build log me
+   `[gen-env] Supabase keys found` dikhna chahiye.
    `service_role` key kabhi app ya Vercel me mat daalna.
 6. Site par ek baar Google se login karo, phir SQL Editor me apne ko admin banao (steps `supabase.sql` ke top par likhe hain).
 

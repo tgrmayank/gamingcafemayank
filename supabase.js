@@ -1,13 +1,17 @@
-// Supabase connection (plain REST, no extra library). Keys come from environment variables:
-//   EXPO_PUBLIC_SUPABASE_URL        e.g. https://abcd1234.supabase.co
-//   EXPO_PUBLIC_SUPABASE_ANON_KEY   the public "anon" key (NEVER the service_role key)
+// Supabase connection (plain REST, no extra library). Keys come from Vercel environment variables:
+//   SUPABASE_URL        e.g. https://abcd1234.supabase.co      (EXPO_PUBLIC_SUPABASE_URL also works)
+//   SUPABASE_ANON_KEY   the public "anon" key (NEVER the service_role key)   (EXPO_PUBLIC_SUPABASE_ANON_KEY also works)
+// Expo only injects variables that start with EXPO_PUBLIC_ into the web bundle, so scripts/gen-env.js
+// copies SUPABASE_URL / SUPABASE_ANON_KEY into env.generated.js before the build.
 // On Vercel: Project > Settings > Environment Variables, then redeploy.
 // If the keys are missing the app keeps working in local-only demo mode.
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Platform } from 'react-native'
+import ENV from './env.generated'
 
-const URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '')
-const KEY = (process.env.SUPABASE_ANON_KEY || '').trim()
+// NOTE: process.env.EXPO_PUBLIC_* must be written out in full (no destructuring) so Expo can inline it.
+const URL = (process.env.EXPO_PUBLIC_SUPABASE_URL || ENV.url || '').trim().replace(/\/+$/, '')
+const KEY = (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || ENV.key || '').trim()
 export const configured = !!URL && !!KEY
 
 const SKEY = 'hg_session'
